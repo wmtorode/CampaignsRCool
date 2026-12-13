@@ -33,6 +33,16 @@ public class ABCCore
         modLog = new DeferringLogger(modDirectory, "AlternateBattletechCampaigns", "ABC", settings.debugLogging);
         
         modLog.Info?.Write("AlternateBattletechCampaigns starting");
+
+        try
+        {
+            CampaignManager.Instance.Initialize(modLog);
+        }
+        catch (Exception e)
+        {
+            modLog.Error?.Write("Failed to initialize one or more ABC core component(s):");
+            modLog.Error?.Write(e);
+        }
         
 
         Harmony.CreateAndPatchAll(Assembly.GetExecutingAssembly(), "ca.jwolf.AlternateBattletechCampaigns");

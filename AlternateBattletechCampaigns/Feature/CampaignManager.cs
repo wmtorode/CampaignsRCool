@@ -1,19 +1,26 @@
 ﻿using System.Collections.Generic;
+using AlternateBattletechCampaigns.Data;
 using AlternateBattletechCampaigns.Data.Campaign;
 using BattleTech;
 using IRBTModUtils.Logging;
+using JwTweaks.Data;
+using JwTweaks.Features;
 
 namespace AlternateBattletechCampaigns.Feature;
 
 public class CampaignManager
 {
-  
+    
+    private const string AbcSaveBlockName = "ABC-SaveBlock";
+    
     private static CampaignManager _instance;
     private bool hasInitialized = false;
     private DeferringLogger logger;
-    private Dictionary<string, Campaign> campaigns = new Dictionary<string, Campaign>();
+    private ActiveCampaignHandler campaignHandler =  new ActiveCampaignHandler();
     
     public List<string> validationErrors = new List<string>();
+    
+    private AbcSaveBlock saveBlock = new AbcSaveBlock();
     
     
     
@@ -24,22 +31,24 @@ public class CampaignManager
             if (_instance == null)
             {
                 _instance = new CampaignManager();
-                _instance.Initialize(ABCCore.modLog);
             }
             return _instance;
         }
     }
 
-    private void Initialize(DeferringLogger logger)
+    public void Initialize(DeferringLogger logger)
     {
         this.logger = logger;
+        var block = new JsonSaveBlock<AbcSaveBlock>();
+        block.Data = saveBlock;
+        SaveSerializationManager.RegisterCustomSaveBlock(block, AbcSaveBlockName);
         hasInitialized = true;
     }
 
     public void AddCampaign(Campaign campaign, string filePath)
     {
         campaign.Validate(filePath);
-        campaigns.Add(campaign.name, campaign);
+        campaignHandler.AddCampaign(campaign);
     }
     
     public FactionValue GetFactionValueByName(string factionName, StarSystem system = null)
