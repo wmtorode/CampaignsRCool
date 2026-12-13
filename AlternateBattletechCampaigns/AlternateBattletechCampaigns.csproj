@@ -9,10 +9,10 @@
     <TargetFramework>net472</TargetFramework>
     <LangVersion>11</LangVersion>
     <Nullable>disable</Nullable>
-    <AssemblyTitle>CampaignsRCool</AssemblyTitle>
+    <AssemblyTitle>AlternateBattletechCampaigns</AssemblyTitle>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
     <FileVersion>1.0.0.0</FileVersion>
-    <Product>CampaignsRCool</Product>
+    <Product>AlternateBattletechCampaigns</Product>
     <Copyright>Copyright ©  2026</Copyright>
     <OutputPath>bin\$(Configuration)\</OutputPath>
     <AssemblySearchPaths>
@@ -34,6 +34,7 @@
 
   <ItemGroup>
     <PackageReference Include="Krafs.Publicizer" Version="2.3.0" />
+    <PackageReference Include="YamlDotNet" Version="18.1.1" />
     <Publicize Include="Assembly-CSharp;IRBTModUtils" />
   </ItemGroup>
 
@@ -50,6 +51,9 @@
     </Reference>
     <Reference Include="JwTweaks">
       <HintPath>$(BattleTechGameDir)\Mods\JwTweaks\JwTweaks.dll</HintPath>
+    </Reference>
+    <Reference Include="ColourfulFlashPoints">
+      <HintPath>$(BattleTechGameDir)\Mods\ColourfulFlashPoints\ColourfulFlashPoints.dll</HintPath>
     </Reference>
     <Reference Include="Newtonsoft.Json, Version=6.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
       <SpecificVersion>False</SpecificVersion>
