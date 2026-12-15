@@ -49,6 +49,11 @@ public class ABCCore
 
     }
 
+    public static void RegisterMapManager(IMapManager manager)
+    {
+        
+    }
+
     public static void FinishedLoading(Dictionary<string, Dictionary<string, VersionManifestEntry>> customResources)
     {
         if (customResources != null && customResources.ContainsKey("Campaign")) {

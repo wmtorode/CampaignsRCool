@@ -4,10 +4,12 @@ namespace AlternateBattletechCampaigns.Data;
 
 public class AbcSaveBlock
 {
-    List<ActiveCampaign>  campaigns = new List<ActiveCampaign>();
+    public List<ActiveCampaign> Campaigns = new List<ActiveCampaign>();
+    public bool MigratedFromWiic = false;
     
     void ClearForNewGame()
     {
-        campaigns.Clear();
+        Campaigns.Clear();
+        MigratedFromWiic = true;
     }
 }

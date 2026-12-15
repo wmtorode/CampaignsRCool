@@ -1,10 +1,13 @@
 ﻿using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using AlternateBattletechCampaigns.Data;
 using AlternateBattletechCampaigns.Data.Campaign;
 using BattleTech;
+using ColourfulFlashPoints.Data;
 using IRBTModUtils.Logging;
 using JwTweaks.Data;
 using JwTweaks.Features;
+using Newtonsoft.Json;
 
 namespace AlternateBattletechCampaigns.Feature;
 
@@ -12,18 +15,35 @@ public class CampaignManager
 {
     
     private const string AbcSaveBlockName = "ABC-SaveBlock";
+    private static Regex LEGACY_SERIALIZED_TAG = new Regex("^WIIC-Campaign:(?<json>\\{.*\\})$", RegexOptions.Compiled);
     
     private static CampaignManager _instance;
     private bool hasInitialized = false;
     private DeferringLogger logger;
     private ActiveCampaignHandler campaignHandler =  new ActiveCampaignHandler();
+    private IMapManager mapManager;
     
     public List<string> validationErrors = new List<string>();
     
     private AbcSaveBlock saveBlock = new AbcSaveBlock();
-    
-    
-    
+
+    public void ReplaceMapManager(IMapManager mapManager)
+    {
+        this.mapManager = mapManager;
+    }
+
+    public bool MigratedFromWiic
+    {
+        get
+        {
+            return saveBlock.MigratedFromWiic;
+        }
+        set 
+        {
+            saveBlock.MigratedFromWiic = value;
+        }
+    }
+
     public static CampaignManager Instance
     {
         get
@@ -43,6 +63,16 @@ public class CampaignManager
         block.Data = saveBlock;
         SaveSerializationManager.RegisterCustomSaveBlock(block, AbcSaveBlockName);
         hasInitialized = true;
+        mapManager = new BuiltInMapManager();
+    }
+
+    public void MigrateWiicCampaign(string tag)
+    {
+        MatchCollection matches = LEGACY_SERIALIZED_TAG.Matches(tag);
+        string json = matches[0].Groups["json"].Value;
+
+        ActiveCampaign newCampaign = JsonConvert.DeserializeObject<ActiveCampaign>(json);
+        saveBlock.Campaigns.Add(newCampaign);
     }
 
     public void AddCampaign(Campaign campaign, string filePath)
@@ -58,6 +88,24 @@ public class CampaignManager
             return system.OwnerValue.FactionDef.FactionValue;
         }
         return FactionEnumeration.GetFactionByName(factionName);
+    }
+
+    public void RedrawCampaignMarkers()
+    {
+        var markers = new List<MapMarker>();
+
+        foreach (var campaign in saveBlock.Campaigns)
+        {
+            var currentEntry = campaignHandler.GetActiveCampaignEntry(campaign);
+            if (currentEntry.fakeFlashpoint != null)
+            {
+                MapMarker marker = new MapMarker(currentEntry.fakeFlashpoint.at, ABCCore.settings.mapMarker);
+                markers.Add(marker);
+            }
+        }
+        
+        mapManager.redrawMapMarkers(markers);
+        
     }
     
     
