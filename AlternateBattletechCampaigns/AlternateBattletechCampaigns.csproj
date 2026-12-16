@@ -65,5 +65,23 @@
     <Reference Include="System.Core">
       <Private>False</Private>
     </Reference>
+    <Reference Include="UnityEngine.CoreModule" Publicize="true">
+      <HintPath>$(BattleTechGameDir)/BattleTech_Data/Managed/UnityEngine.CoreModule.dll</HintPath>
+    </Reference>
+    <Reference Include="UnityEngine.UI" Publicize="true">
+      <HintPath>$(BattleTechGameDir)/BattleTech_Data/Managed/UnityEngine.UI.dll</HintPath>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro" Publicize="true">
+    <HintPath>$(BattleTechGameDir)/BattleTech_Data/Managed/Unity.TextMeshPro.dll</HintPath>
+    </Reference>
+    <Reference Include="Assembly-CSharp-firstpass" Publicize="true">
+      <HintPath>$(BattleTechGameDir)/BattleTech_Data/Managed/Assembly-CSharp-firstpass.dll</HintPath>
+    </Reference>
+    <Reference Include="ShadowrunDTO" Publicize="true">
+      <HintPath>$(BattleTechGameDir)/BattleTech_Data/Managed/ShadowrunDTO.dll</HintPath>
+    </Reference>
+    <Reference Include="InControl">
+      <HintPath>$(BattleTechGameDir)/BattleTech_Data/Managed/InControl.dll</HintPath>
+    </Reference>
   </ItemGroup>
 </Project>

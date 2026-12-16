@@ -12,4 +12,10 @@ public class ActiveCampaign
 
     [JsonIgnore]
     public Flashpoint fp = null;
+    
+    [JsonIgnore]
+    public WorkOrderEntry_Notification workOrder = null;
+    
+    [JsonIgnore]
+    public string workOrderIndex = null;
 }

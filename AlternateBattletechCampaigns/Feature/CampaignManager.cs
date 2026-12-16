@@ -1,8 +1,10 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using AlternateBattletechCampaigns.Data;
 using AlternateBattletechCampaigns.Data.Campaign;
 using BattleTech;
+using BattleTech.UI;
 using ColourfulFlashPoints.Data;
 using IRBTModUtils.Logging;
 using JwTweaks.Data;
@@ -80,6 +82,11 @@ public class CampaignManager
         campaign.Validate(filePath);
         campaignHandler.AddCampaign(campaign);
     }
+
+    public void RemoveCampaign(ActiveCampaign campaign)
+    {
+        saveBlock.Campaigns.Remove(campaign);
+    }
     
     public FactionValue GetFactionValueByName(string factionName, StarSystem system = null)
     {
@@ -104,8 +111,35 @@ public class CampaignManager
             }
         }
         
-        mapManager.redrawMapMarkers(markers);
+        mapManager.RedrawMapMarkers(markers);
         
+    }
+
+    public void AddGlobalContract(Contract contract)
+    {
+        mapManager.AddGlobalContract(contract);
+    }
+    
+    public void GiveReward(string itemCollection) {
+        if (itemCollection != null) {
+            try {
+                SimGameInterruptManager queue = UnityGameInstance.BattleTechGame.Simulation.GetInterruptQueue();
+                queue.QueueRewardsPopup(itemCollection);
+            } catch (Exception e) {
+                logger.Error?.Write(e);
+            }
+        }
+    }
+    
+    public void SendToCommandCenter(bool disableRoomChange = false) {
+        logger.Info?.Write($"    sendToCommandCenter - disableRoomChange={disableRoomChange}");
+
+        UnityGameInstance.BattleTechGame.Simulation.RoomManager.SetQueuedUIActivationID(DropshipMenuType.Contract, DropshipLocation.CMD_CENTER, true);
+        UnityGameInstance.BattleTechGame.Simulation.SetSimRoomState(DropshipLocation.CMD_CENTER);
+
+        if (disableRoomChange) {
+            UnityGameInstance.BattleTechGame.Simulation.RoomManager.LeftDrawerWidget.gameObject.SetActive(false);
+        }
     }
     
     
