@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 using AlternateBattletechCampaigns.Data;
 using AlternateBattletechCampaigns.Data.Campaign;
@@ -18,6 +19,10 @@ public class CampaignManager
     
     private const string AbcSaveBlockName = "ABC-SaveBlock";
     private static Regex LEGACY_SERIALIZED_TAG = new Regex("^WIIC-Campaign:(?<json>\\{.*\\})$", RegexOptions.Compiled);
+    // WIIC_give_starsystemdef_Terra_to_Clan Wolf
+    private static Regex GIVE_SYSTEM = new Regex("^WIIC_give_(?<system>.*?)_to_(?<faction>.*)$", RegexOptions.Compiled);
+    // WIIC_begin_campaign Sword of Restoration
+    private static Regex BEGIN_CAMPAIGN_TAG = new Regex("^WIIC_begin_campaign (?<name>.*?)$", RegexOptions.Compiled);
     
     private static CampaignManager _instance;
     private bool hasInitialized = false;
@@ -28,6 +33,8 @@ public class CampaignManager
     public List<string> validationErrors = new List<string>();
     
     private AbcSaveBlock saveBlock = new AbcSaveBlock();
+    
+    private List<(string, string)> eventResultsCache = new List<(string, string)>();
 
     public void ReplaceMapManager(IMapManager mapManager)
     {
@@ -96,6 +103,20 @@ public class CampaignManager
         }
         return FactionEnumeration.GetFactionByName(factionName);
     }
+    
+    public FactionValue GetFactionValueByFactionID(string id, StarSystem system = null) {
+        try {
+            if (id == "OWNER")
+            {
+                system ??= UnityGameInstance.BattleTechGame.Simulation.CurSystem;
+                return system.OwnerValue.FactionDef.FactionValue;
+            }
+            return UnityGameInstance.BattleTechGame.Simulation.DataManager.Factions.FirstOrDefault(x => x.Value.FactionValue.Name == id).Value.FactionValue;
+        } catch (Exception e) {
+            logger.Error?.Write($"Error getting faction: {id}");
+            throw e;
+        }
+    }
 
     public void RedrawCampaignMarkers()
     {
@@ -115,9 +136,14 @@ public class CampaignManager
         
     }
 
-    public void AddGlobalContract(Contract contract)
+    public void AddGlobalContract(Contract contract, string campaignId)
     {
-        mapManager.AddGlobalContract(contract);
+        mapManager.AddGlobalContract(contract, campaignId);
+    }
+
+    public void SetActiveCampaignEventId(string campaignId)
+    {
+        mapManager.ActiveCampaignId = campaignId;
     }
     
     public void GiveReward(string itemCollection) {
@@ -141,6 +167,76 @@ public class CampaignManager
             UnityGameInstance.BattleTechGame.Simulation.RoomManager.LeftDrawerWidget.gameObject.SetActive(false);
         }
     }
+
+    public void HandleCompanyTags(ref SimGameEventResult result)
+    {
+        foreach (var tag in result.AddedTags.ToList())
+        {
+            var matches = GIVE_SYSTEM.Matches(tag);
+            if (matches.Count > 0 && mapManager.HandlesSystemOwnership) {
+                string systemId = matches[0].Groups["system"].Value;
+                string factionID = matches[0].Groups["faction"].Value;
+
+                StarSystem system = GetSystem(systemId);
+
+                FactionValue faction = GetFactionValueByFactionID(factionID);
+                logger.Info?.Write($"ApplySimGameEventResult GIVE_SYSTEM: systemId={systemId}, factionID={factionID}, system={system}, faction={faction}");
+                
+                mapManager.ChangeSystemOwnership(system, faction);
+
+                eventResultsCache.Add(($"[[DM.Factions[faction_{factionID}],{faction.FactionDef.CapitalizedName}]] take{anS(faction)} control of", $"[[DM.SystemDefs[{systemId}],{system.Name}]]"));
+                continue;
+            }
+            
+            matches = BEGIN_CAMPAIGN_TAG.Matches(tag);
+            if (matches.Count > 0) {
+                string name = matches[0].Groups["name"].Value;
+                var campaign = campaignHandler.GetCampaign(name);
+
+                if (campaign == null) {
+                    throw new Exception($"Unable to find campaign '{name}'.");
+                }
+
+                foreach (ActiveCampaign existing in saveBlock.Campaigns) {
+                    if (existing.campaign == name) {
+                        throw new Exception($"Campaign '{name}' already active; each campaign can only be active once. Not doing anything.");
+                    }
+                }
+
+                ActiveCampaign ac = new ActiveCampaign
+                {
+                    campaign = name,
+                };
+                saveBlock.Campaigns.Add(ac);
+                campaignHandler.RunEntry(ac);
+                
+                // Workaround for WorkOrder not being added if a time-limited contract is the first point in a campaign as entryComplete() is never called.
+                var currentEntry = campaignHandler.GetActiveCampaignEntry(ac);
+                if (currentEntry.contract != null && (currentEntry.contract.withinDays != null || currentEntry.contract.immediate))
+                {
+                    UnityGameInstance.BattleTechGame.Simulation.RoomManager.AddWorkQueueEntry(ac.workOrder);
+                }
+
+                StarSystem system = UnityGameInstance.BattleTechGame.Simulation.GetSystemById(campaign.beginsAt);
+                eventResultsCache.Add(($"{name} campaign begins at", $"[[DM.SystemDefs[{system.ID}],{system.Name}]]"));
+                continue;
+            }
+        }
+    }
+    
+    private StarSystem GetSystem(string systemId) {
+        if (systemId == "HERE") {
+            return UnityGameInstance.BattleTechGame.Simulation.CurSystem;
+        } else {
+            return UnityGameInstance.BattleTechGame.Simulation.GetSystemById(systemId);
+        }
+    }
+    
+    public string anS(FactionValue faction) {
+        if (faction.FactionDef.Name.EndsWith("s")) { return ""; }
+        return "s";
+    }
+    
     
     
 }

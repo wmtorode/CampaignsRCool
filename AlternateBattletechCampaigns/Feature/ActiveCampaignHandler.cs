@@ -23,6 +23,15 @@ public class ActiveCampaignHandler
     {
         campaigns.Add(campaign.name, campaign);
     }
+
+    public Campaign GetCampaign(string campaignId)
+    {
+        if (campaigns.TryGetValue(campaignId, out var campaign))
+        {
+            return campaign;
+        }
+        return null;
+    }
     
     public CampaignEntry GetActiveCampaignEntry(ActiveCampaign campaign)
     {
@@ -176,7 +185,7 @@ public class ActiveCampaignHandler
                 FactionValue employer = CampaignManager.Instance.GetFactionValueByName(e.contract.employer);
                 FactionValue target = CampaignManager.Instance.GetFactionValueByName(e.contract.target);
                 Contract contract = GetContractByName(e.contract.id, employer, target, e.contract.mapName, e.contract.encounterLayer);
-                CampaignManager.Instance.AddGlobalContract(contract);
+                CampaignManager.Instance.AddGlobalContract(contract, campaign.campaign);
 
                 if (e.contract.withinDays != null || e.contract.immediate) {
                     campaign.entryCountdown = e.contract.withinDays ?? 0;
