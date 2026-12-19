@@ -61,6 +61,8 @@ public class CampaignManager
     public int ActiveCampaignCount => saveBlock.Campaigns.Count;
 
     public List<ActiveCampaign> ActiveCampaigns => saveBlock.Campaigns;
+    
+    public ActiveCampaignHandler CampaignHandler => campaignHandler;
 
     public static CampaignManager Instance
     {
@@ -119,6 +121,12 @@ public class CampaignManager
         }
         return null;
     }
+
+    public CampaignEntry GetActiveCampaignEntry(ActiveCampaign campaign)
+    {
+        return campaignHandler.GetActiveCampaignEntry(campaign);
+    }
+    
     
     public FactionValue GetFactionValueByName(string factionName, StarSystem system = null)
     {
