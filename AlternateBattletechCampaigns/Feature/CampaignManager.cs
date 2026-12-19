@@ -11,6 +11,7 @@ using IRBTModUtils.Logging;
 using JwTweaks.Data;
 using JwTweaks.Features;
 using Newtonsoft.Json;
+using UnityEngine;
 
 namespace AlternateBattletechCampaigns.Feature;
 
@@ -57,13 +58,9 @@ public class CampaignManager
         }
     }
 
-    public int ActiveCampaignCount
-    {
-        get
-        {
-            return saveBlock.Campaigns.Count;
-        }
-    }
+    public int ActiveCampaignCount => saveBlock.Campaigns.Count;
+
+    public List<ActiveCampaign> ActiveCampaigns => saveBlock.Campaigns;
 
     public static CampaignManager Instance
     {
@@ -108,6 +105,19 @@ public class CampaignManager
     public void RemoveCampaign(ActiveCampaign campaign)
     {
         saveBlock.Campaigns.Remove(campaign);
+        mapManager.EndCampaign(campaign.campaign);
+    }
+
+    public CampaignEntry GetCampaignEntryForWorkOrder(string workOrderId, string prefix)
+    {
+        foreach (ActiveCampaign campaign in saveBlock.Campaigns)
+        {
+            if (workOrderId == $"{prefix}-{campaign.campaign}")
+            {
+                return campaignHandler.GetActiveCampaignEntry(campaign);
+            }
+        }
+        return null;
     }
     
     public FactionValue GetFactionValueByName(string factionName, StarSystem system = null)
@@ -131,6 +141,15 @@ public class CampaignManager
             logger.Error?.Write($"Error getting faction: {id}");
             throw e;
         }
+    }
+    
+    public Sprite GetFactionSpriteByName(string factionName, StarSystem system = null)
+    {
+        if (factionName == "OWNER") {
+            system ??= UnityGameInstance.BattleTechGame.Simulation.CurSystem;
+            return system.OwnerValue.FactionDef.GetSprite();
+        }
+        return UnityGameInstance.BattleTechGame.Simulation.GetFactionDef(factionName).GetSprite();
     }
 
     public void RedrawCampaignMarkers()
