@@ -19,6 +19,11 @@ public class SystemOwnershipHelper
         _deferredSystems.Clear();
     }
 
+    public static void ClearDeferredOwnershipChanges()
+    {
+        _deferredSystems.Clear();
+    }
+
     public static void ChangeSystemOwnership(StarSystem system, FactionValue factionValue, SimGameState simGameState)
     {
         // Starmap is null in post-contract events; this means we can't check nearby systems, and
@@ -31,7 +36,7 @@ public class SystemOwnershipHelper
         }
     }
 
-    private static void ChangeSystemOwnership(StarSystem system, FactionValue factionValue)
+    public static void ChangeSystemOwnership(StarSystem system, FactionValue factionValue)
     {
         FactionValue previousOwner = system.OwnerValue;
         ABCCore.modLog.Trace?.Write($"Changing Owners for: {system.Name} to {factionValue}");
