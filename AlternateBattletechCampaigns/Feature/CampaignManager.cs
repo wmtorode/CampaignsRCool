@@ -331,12 +331,38 @@ public class CampaignManager
         eventResultsCache.Clear();
     }
     
+    public bool? ShouldBlockContract(Contract contract) {
+        
+        List<CampaignEntry> blockingCampaigns = new List<CampaignEntry>();
+        foreach (var campaign in saveBlock.Campaigns)
+        {
+            var currentEntry = campaignHandler.GetActiveCampaignEntry(campaign);
+            var campaignContract = currentEntry?.contract;
+            if (campaignContract?.withinDays != null || campaignContract?.immediate == true)
+            {
+                blockingCampaigns.Add(currentEntry);
+            }
+        }
+        
+        if (blockingCampaigns.Count > 0) {
+            bool isCampaignContract = blockingCampaigns.Exists(ac => ac.contract.id == contract.Override.ID);
+            return !isCampaignContract;
+        }
+
+        return null;
+    }
+    
     private StarSystem GetSystem(string systemId) {
         if (systemId == "HERE") {
             return UnityGameInstance.BattleTechGame.Simulation.CurSystem;
         } else {
             return UnityGameInstance.BattleTechGame.Simulation.GetSystemById(systemId);
         }
+    }
+    
+    private FactionDef GetEmployer(Contract c) {
+        // yes magic number because thats just what HBS does
+        return c.GetTeamFaction("ecc8d4f2-74b4-465d-adf6-84445e5dfc230").FactionDef;
     }
     
     public string anS(FactionValue faction) {
