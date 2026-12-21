@@ -39,7 +39,7 @@ public class Campaign {
     }
 
     public static bool DefExists(BattleTechResourceType type, string id) {
-        BattleTechResourceLocator rl = UnityGameInstance.BattleTechGame.DataManager.ResourceLocator;
+        BattleTechResourceLocator rl = SceneSingletonBehavior<DataManagerUnityInstance>.Instance.DataManager.ResourceLocator;
 
         if (type == BattleTechResourceType.Sprite) {
             loadSprites.Add(id);
