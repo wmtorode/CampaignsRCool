@@ -10,7 +10,13 @@ namespace AlternateBattletechCampaigns.Patches;
 
 [HarmonyPatch(typeof(SGNavigationScreen), "OnTravelCourseAccepted")]
 public static class SGNavigationScreen_OnTravelCourseAccepted_patch {
-    private static bool Prefix(SGNavigationScreen __instance) {
+    private static void Prefix(ref bool __runOriginal, SGNavigationScreen __instance) {
+        
+        if (!__runOriginal)
+        {
+            return;
+        }
+        
         try {
 
             void cleanup() {
@@ -29,14 +35,14 @@ public static class SGNavigationScreen_OnTravelCourseAccepted_patch {
                         Strings.T("We can't leave {0} while we have an important contract pending, Commander.",
                             UnityGameInstance.BattleTechGame.Simulation.CurSystem.Name);
                     PauseNotification.Show(cTitle, cMessage, sumire, "", true, cleanup);
-                    return false;
+                    __runOriginal = false;
+                    return;
                 }
             }
             
         } catch (Exception e) {
             ABCCore.modLog.Error?.Write(e);
         }
-        return true;
     }
 }
 

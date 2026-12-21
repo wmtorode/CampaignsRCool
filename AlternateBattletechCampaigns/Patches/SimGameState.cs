@@ -51,19 +51,25 @@ public static class SimGameState_RehydratePatch {
 
 [HarmonyPatch(typeof(SimGameState), "ContractUserMeetsReputation")]
 public static class SimGameState_ContractUserMeetsReputation_Patch {
-    public static bool Prefix(ref bool __result, Contract c) {
+    public static void Prefix(ref bool __runOriginal, ref bool __result, Contract c) {
+        
+        if (!__runOriginal)
+        {
+            return;
+        }
+        
         try {
             bool? shouldBlock = CampaignManager.Instance.ShouldBlockContract(c);
             if (shouldBlock != null) {
                 ABCCore.modLog.Info?.Write($"ContractUserMeetsReputation_Patch. c.Override.ID={c.Override.ID}, shouldBlock={shouldBlock}");
                 __result = !(bool)shouldBlock;
-                return false;
+                __runOriginal = false;
+                return;
             }
         } catch (Exception e) {
             ABCCore.modLog.Error?.Write(e);
         }
-
-        return true;
+        
     }
 }
 
@@ -71,7 +77,13 @@ public static class SimGameState_ContractUserMeetsReputation_Patch {
     new Type[] { typeof(SimGameEventResult), typeof(List<object>), typeof(SimGameEventTracker) })]
 public static class SimGameState_ApplySimGameEventResult_Patch
 {
-    public static void Prefix(ref SimGameEventResult result) {
+    public static void Prefix(ref bool __runOriginal, ref SimGameEventResult result) {
+        
+        if (!__runOriginal)
+        {
+            return;
+        }
+        
         CampaignManager.Instance.ClearEventResultCache();
 
         if (result.Scope == EventScope.Company && result.AddedTags != null) {
@@ -121,7 +133,13 @@ public static class SimGameState_ResolveCompleteContract_Patch
 {
     private static string _campaignName;
     private static bool _won = false;
-    public static void Prefix(SimGameState __instance) {
+    public static void Prefix(ref bool __runOriginal, SimGameState __instance) {
+        
+        if (!__runOriginal)
+        {
+            return;
+        }
+        
         _campaignName = null;
         foreach (ActiveCampaign ac in CampaignManager.Instance.ActiveCampaigns) {
             var currentEntry = CampaignManager.Instance.GetActiveCampaignEntry(ac);
@@ -192,7 +210,13 @@ public static class SimGameState_OnDayPassed_Patch {
 
 [HarmonyPatch(typeof(SimGameState), "GetFlashpointInSystem")]
 public static class SimGameState_GetFlashpointInSystem_Patch {
-    public static bool Prefix(ref Flashpoint __result, StarSystem theSystem) {
+    public static void Prefix(ref bool __runOriginal, ref Flashpoint __result, StarSystem theSystem) {
+        
+        if (!__runOriginal)
+        {
+            return;
+        }
+        
         try {
             foreach (ActiveCampaign ac in CampaignManager.Instance.ActiveCampaigns) {
                 var fakeFp = CampaignManager.Instance.CampaignHandler.GetCurrentFlashpoint(ac);
@@ -201,25 +225,30 @@ public static class SimGameState_GetFlashpointInSystem_Patch {
 
                 if (currentEntry?.fakeFlashpoint?.at == theSystem.ID) {
                     __result = fakeFp;
-                    return false;
+                    __runOriginal = false;
+                    return;
                 }
             }
         } catch (Exception e) {
             ABCCore.modLog.Error?.Write(e);
         }
-
-        return true;
     }
 }
 
 [HarmonyPatch(typeof(SimGameState), "SetActiveFlashpoint")]
 public static class SimGameState_SetActiveFlashpoint_Patch {
-    public static bool Prefix(SimGameState __instance, Flashpoint fp) {
+    public static void Prefix(ref bool __runOriginal, SimGameState __instance, Flashpoint fp) {
+        
+        if (!__runOriginal)
+        {
+            return;
+        }
+        
         try {
             ABCCore.modLog.Info?.Write($"SimGameState_SetActiveFlashpoint_Patch begin");
             if (fp is null || __instance is null) {
                 ABCCore.modLog.Info?.Write($"SimGameState_SetActiveFlashpoint_Patch - null exit. fp is null={fp is null}, __instance is null={__instance is null}");
-                return true;
+                return;
             }
             ABCCore.modLog.Info?.Write($"SimGameState_SetActiveFlashpoint_Patch. fp={fp} fp.GUID={fp?.GUID}, CurSystem.ID={__instance?.CurSystem?.ID}");
             foreach (ActiveCampaign ac in CampaignManager.Instance.ActiveCampaigns) {
@@ -229,14 +258,14 @@ public static class SimGameState_SetActiveFlashpoint_Patch {
                     ABCCore.modLog.Info?.Write($"    ac={ac}");
                     CampaignManager.Instance.CampaignHandler.EntryComplete(ac);
                     __instance.RoomManager.NavRoom.RefreshData();
-                    return false;
+                    __runOriginal = false;
+                    return;
                 }
             }
         } catch (Exception e) {
             ABCCore.modLog.Error?.Write(e);
         }
-
-        return true;
+        
     }
 }
 
@@ -319,16 +348,22 @@ public static class SimGameState_OnVideoComplete_Patch {
 
 [HarmonyPatch(typeof(SimGameState), "RefreshInjuries")]
 public static class SimGameState_RefreshInjuries_Patch {
-    public static bool Prefix(SimGameState __instance) {
+    public static void Prefix(ref bool __runOriginal, SimGameState __instance) {
+        
+        if (!__runOriginal)
+        {
+            return;
+        }
+        
         try {
             // timelineWidget is null in post-contract events; this means we can't add/remove workorders for injuries.
             if (__instance.RoomManager?.timelineWidget == null) {
                 ABCCore.modLog.Info?.Write($"SimGameState_RefreshInjuries_Patch, blocking refresh because we're in a post-contract event");
-                return false;
+                __runOriginal = false;
+                return;
             }
         } catch (Exception e) {
             ABCCore.modLog.Error?.Write(e);
         }
-        return true;
     }
 }

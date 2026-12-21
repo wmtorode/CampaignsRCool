@@ -9,20 +9,26 @@ namespace AlternateBattletechCampaigns.Patches;
 
 [HarmonyPatch(typeof(TaskTimelineWidget), "RemoveEntry")]
 public static class TaskTimelineWidget_RemoveEntry_Patch {
-    static bool Prefix(WorkOrderEntry entry) {
+    static void Prefix(ref bool __runOriginal, WorkOrderEntry entry) {
+        
+        if (!__runOriginal)
+        {
+            return;
+        }
+        
         try {
             foreach (ActiveCampaign ac in CampaignManager.Instance.ActiveCampaigns)
             {
                 var workOrder = CampaignManager.Instance.CampaignHandler.GetWorkOrder(ac);
                 if (workOrder == entry)
                 {
-                    return false;
+                    __runOriginal = false;
+                    return;
                 }
             }
         } catch (Exception e) {
             ABCCore.modLog.Error?.Write(e);
         }
-        return true;
     }
 }
 
