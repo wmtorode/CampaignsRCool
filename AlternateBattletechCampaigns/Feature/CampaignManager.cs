@@ -79,8 +79,10 @@ public class CampaignManager
     public void Initialize(DeferringLogger logger)
     {
         this.logger = logger;
-        var block = new JsonSaveBlock<AbcSaveBlock>();
-        block.Data = saveBlock;
+        var block = new JsonSaveBlock<AbcSaveBlock>
+        {
+            Data = saveBlock
+        };
         SaveSerializationManager.RegisterCustomSaveBlock(block, AbcSaveBlockName);
         hasInitialized = true;
         mapManager = new BuiltInMapManager();
@@ -108,6 +110,11 @@ public class CampaignManager
     {
         saveBlock.Campaigns.Remove(campaign);
         mapManager.EndCampaign(campaign.campaign);
+    }
+
+    public void ClearEventResultCache()
+    {
+        eventResultsCache.Clear();
     }
 
     public CampaignEntry GetCampaignEntryForWorkOrder(string workOrderId, string prefix)
@@ -212,64 +219,73 @@ public class CampaignManager
 
     public void HandleCompanyTags(ref SimGameEventResult result)
     {
+        
         foreach (var tag in result.AddedTags.ToList())
         {
-            var matches = GIVE_SYSTEM.Matches(tag);
-            if (matches.Count > 0 && mapManager.HandlesSystemOwnership) {
-                string systemId = matches[0].Groups["system"].Value;
-                string factionID = matches[0].Groups["faction"].Value;
+            try {
+                var matches = GIVE_SYSTEM.Matches(tag);
+                if (matches.Count > 0 && mapManager.HandlesSystemOwnership) {
+                    string systemId = matches[0].Groups["system"].Value;
+                    string factionID = matches[0].Groups["faction"].Value;
 
-                StarSystem system = GetSystem(systemId);
+                    StarSystem system = GetSystem(systemId);
 
-                FactionValue faction = GetFactionValueByFactionID(factionID);
-                logger.Info?.Write($"ApplySimGameEventResult GIVE_SYSTEM: systemId={systemId}, factionID={factionID}, system={system}, faction={faction}");
-                
-                mapManager.ChangeSystemOwnership(system, faction);
-                var ownerShipOverride = new OwnershipOverrides()
-                {
-                    CampaignId = mapManager.ActiveCampaignId,
-                    FactionId = faction.factionDef.factionID,
-                    SystemCoreId = system.Def.CoreSystemID
-                };
-                
-                saveBlock.OwnershipOverrides[ownerShipOverride.SystemCoreId] =  ownerShipOverride;
+                    FactionValue faction = GetFactionValueByFactionID(factionID);
+                    logger.Info?.Write($"ApplySimGameEventResult GIVE_SYSTEM: systemId={systemId}, factionID={factionID}, system={system}, faction={faction}");
+                    
+                    mapManager.ChangeSystemOwnership(system, faction);
+                    var ownerShipOverride = new OwnershipOverrides()
+                    {
+                        CampaignId = mapManager.ActiveCampaignId,
+                        FactionId = faction.factionDef.factionID,
+                        SystemCoreId = system.Def.CoreSystemID
+                    };
+                    
+                    saveBlock.OwnershipOverrides[ownerShipOverride.SystemCoreId] =  ownerShipOverride;
 
-                eventResultsCache.Add(($"[[DM.Factions[faction_{factionID}],{faction.FactionDef.CapitalizedName}]] take{anS(faction)} control of", $"[[DM.SystemDefs[{systemId}],{system.Name}]]"));
-                continue;
-            }
-            
-            matches = BEGIN_CAMPAIGN_TAG.Matches(tag);
-            if (matches.Count > 0) {
-                string name = matches[0].Groups["name"].Value;
-                var campaign = campaignHandler.GetCampaign(name);
-
-                if (campaign == null) {
-                    throw new Exception($"Unable to find campaign '{name}'.");
+                    eventResultsCache.Add(($"[[DM.Factions[faction_{factionID}],{faction.FactionDef.CapitalizedName}]] take{anS(faction)} control of", $"[[DM.SystemDefs[{systemId}],{system.Name}]]"));
+                    result.AddedTags.Remove(tag);
+                    continue;
                 }
+                
+                matches = BEGIN_CAMPAIGN_TAG.Matches(tag);
+                if (matches.Count > 0) {
+                    string name = matches[0].Groups["name"].Value;
+                    var campaign = campaignHandler.GetCampaign(name);
 
-                foreach (ActiveCampaign existing in saveBlock.Campaigns) {
-                    if (existing.campaign == name) {
-                        throw new Exception($"Campaign '{name}' already active; each campaign can only be active once. Not doing anything.");
+                    if (campaign == null) {
+                        throw new Exception($"Unable to find campaign '{name}'.");
                     }
-                }
 
-                ActiveCampaign ac = new ActiveCampaign
-                {
-                    campaign = name,
-                };
-                saveBlock.Campaigns.Add(ac);
-                campaignHandler.RunEntry(ac);
-                
-                // Workaround for WorkOrder not being added if a time-limited contract is the first point in a campaign as entryComplete() is never called.
-                var currentEntry = campaignHandler.GetActiveCampaignEntry(ac);
-                if (currentEntry.contract != null && (currentEntry.contract.withinDays != null || currentEntry.contract.immediate))
-                {
-                    UnityGameInstance.BattleTechGame.Simulation.RoomManager.AddWorkQueueEntry(ac.workOrder);
-                }
+                    foreach (ActiveCampaign existing in saveBlock.Campaigns) {
+                        if (existing.campaign == name) {
+                            throw new Exception($"Campaign '{name}' already active; each campaign can only be active once. Not doing anything.");
+                        }
+                    }
 
-                StarSystem system = UnityGameInstance.BattleTechGame.Simulation.GetSystemById(campaign.beginsAt);
-                eventResultsCache.Add(($"{name} campaign begins at", $"[[DM.SystemDefs[{system.ID}],{system.Name}]]"));
-                continue;
+                    ActiveCampaign ac = new ActiveCampaign
+                    {
+                        campaign = name,
+                    };
+                    saveBlock.Campaigns.Add(ac);
+                    campaignHandler.RunEntry(ac);
+                    
+                    // Workaround for WorkOrder not being added if a time-limited contract is the first point in a campaign as entryComplete() is never called.
+                    var currentEntry = campaignHandler.GetActiveCampaignEntry(ac);
+                    if (currentEntry.contract != null && (currentEntry.contract.withinDays != null || currentEntry.contract.immediate))
+                    {
+                        var workOrder = campaignHandler.GetWorkOrder(ac);
+                        UnityGameInstance.BattleTechGame.Simulation.RoomManager.AddWorkQueueEntry(workOrder);
+                    }
+
+                    StarSystem system = UnityGameInstance.BattleTechGame.Simulation.GetSystemById(campaign.beginsAt);
+                    eventResultsCache.Add(($"{name} campaign begins at", $"[[DM.SystemDefs[{system.ID}],{system.Name}]]"));
+                    result.AddedTags.Remove(tag);
+                    continue;
+                }
+            } catch (Exception e) {
+                logger.Error?.Write($"Error while processing tag '{tag}'");
+                logger.Error?.Write(e);
             }
         }
     }
@@ -324,11 +340,19 @@ public class CampaignManager
         }
     }
 
-    public void ResetForNewLoad()
+    public void ResetForNewLoad(bool resetSaveBlock = false)
     {
         SystemOwnershipHelper.ClearDeferredOwnershipChanges();
         NeedsOwnershipReapply = true;
         eventResultsCache.Clear();
+
+        if (resetSaveBlock)
+        {
+            saveBlock.Campaigns.Clear();
+            saveBlock.OwnershipOverrides.Clear();
+            saveBlock.MigratedFromWiic = true;
+        }
+        
     }
     
     public bool? ShouldBlockContract(Contract contract) {

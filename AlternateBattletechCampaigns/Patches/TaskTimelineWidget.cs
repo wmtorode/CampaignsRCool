@@ -11,8 +11,13 @@ namespace AlternateBattletechCampaigns.Patches;
 public static class TaskTimelineWidget_RemoveEntry_Patch {
     static bool Prefix(WorkOrderEntry entry) {
         try {
-            foreach (ActiveCampaign ac in CampaignManager.Instance.ActiveCampaigns.Where(ac => ac.workOrder == entry)) {
-                return false;
+            foreach (ActiveCampaign ac in CampaignManager.Instance.ActiveCampaigns)
+            {
+                var workOrder = CampaignManager.Instance.CampaignHandler.GetWorkOrder(ac);
+                if (workOrder == entry)
+                {
+                    return false;
+                }
             }
         } catch (Exception e) {
             ABCCore.modLog.Error?.Write(e);
@@ -27,8 +32,12 @@ public static class TaskTimelineWidget_RegenerateEntries_Patch {
         ABCCore.modLog.Info?.Write("TaskTimelineWidget.RegenerateEntries");
 
         try {
-            foreach (ActiveCampaign ac in CampaignManager.Instance.ActiveCampaigns.Where(ac => ac.workOrder != null)) {
-                __instance.AddEntry(ac.workOrder, false);
+            foreach (ActiveCampaign ac in CampaignManager.Instance.ActiveCampaigns) {
+                var workOrder = CampaignManager.Instance.CampaignHandler.GetWorkOrder(ac);
+                if (workOrder != null)
+                {
+                    __instance.AddEntry(workOrder, false);
+                }
             }
 
             __instance.RefreshEntries();
