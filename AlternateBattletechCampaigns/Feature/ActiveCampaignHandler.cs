@@ -152,6 +152,7 @@ public class ActiveCampaignHandler
             if (e.@event != null) {
                 // entryComplete will be triggered from SimGameState_OnEventDismissed_Patch
                 ABCCore.modLog.Info?.Write($"    event {e.@event.id}.");
+                CampaignManager.Instance.SetActiveCampaignEventId(campaign.campaign);
                 e.@event.Run();
                 return;
             }

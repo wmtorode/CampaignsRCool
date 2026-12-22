@@ -26,6 +26,7 @@ public static class AAR_ContractObjectivesWidget_Init {
                 var currentEntry = CampaignManager.Instance.GetActiveCampaignEntry(ac);
                 if (currentEntry?.contract?.postContractEvent != null && currentEntry?.contract?.id == __instance.theContract.Override.ID) {
                     eventId = currentEntry.contract.postContractEvent;
+                    CampaignManager.Instance.SetActiveCampaignEventId(ac.campaign);
                     ABCCore.modLog.Info?.Write($"    ac eventId={eventId}");
                 }
             }
