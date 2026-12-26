@@ -51,7 +51,8 @@ public class ABCCore
 
     public static void RegisterMapManager(IMapManager manager)
     {
-        
+        CampaignManager.Instance.Initialize(modLog);
+        CampaignManager.Instance.ReplaceMapManager(manager);
     }
 
     public static void FinishedLoading(Dictionary<string, Dictionary<string, VersionManifestEntry>> customResources)

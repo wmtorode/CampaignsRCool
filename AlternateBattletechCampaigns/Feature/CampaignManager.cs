@@ -80,6 +80,8 @@ public class CampaignManager
 
     public void Initialize(DeferringLogger logger)
     {
+        if (hasInitialized) return;
+        
         this.logger = logger;
         var block = new JsonSaveBlock<AbcSaveBlock>
         {
