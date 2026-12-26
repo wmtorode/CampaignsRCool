@@ -63,6 +63,8 @@ public class CampaignManager
     public List<ActiveCampaign> ActiveCampaigns => saveBlock.Campaigns;
     
     public ActiveCampaignHandler CampaignHandler => campaignHandler;
+    
+    public IMapManager MapManager => mapManager;
 
     public static CampaignManager Instance
     {

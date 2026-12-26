@@ -35,5 +35,4 @@ public class BuiltInMapManager: IMapManager
         // Nothing to do
     }
     
-   
 }
