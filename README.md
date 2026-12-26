@@ -15,8 +15,8 @@ The overall goal is to make creating campaigns a pleasant and simple experience.
 ## How they work
 Campaigns begin by adding a company tag: `WIIC_begin_campaign {name}` (eg: `WIIC_begin_campaign Sword of Restoration`). They will never spawn on their own; you'll need to write an event (or some other result) that gives the player a company tag.
 
-[!NOTE]
-To stay compatible with existing campaigns, We have opted to keep the `WIIC_` syntax for various tag controlled changes
+> [!NOTE]
+> To stay compatible with existing campaigns, We have opted to keep the `WIIC_` syntax for various tag controlled changes
 
 Campaigns have only a few top-level fields:
  - `name` - The name of the campaign. This should match the filename, and will be displayed to the player.
